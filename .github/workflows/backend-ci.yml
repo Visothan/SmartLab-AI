@@ -1,0 +1,58 @@
+name: Backend Microservices CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'api-gateway/**'
+      - 'backend/auth-service/**'
+      - 'backend/business-service/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'api-gateway/**'
+      - 'backend/auth-service/**'
+      - 'backend/business-service/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  backend-tests:
+    name: Build & Test ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - api-gateway
+          - backend/auth-service
+          - backend/business-service
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run Maven test and package
+        working-directory: ${{ matrix.service }}
+        run: mvn -B clean test package
+
+  security-hygiene:
+    name: Verify Backend Secret & Env Exclusion
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure real .env files are never tracked
+        run: |
+          if git ls-files | grep -E "(^|/)\.env$|(^|/)\.env\.local$"; then
+            echo "ERROR: A populated .env file is tracked by git!"
+            exit 1
+          fi
