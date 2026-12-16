@@ -1,0 +1,61 @@
+server:
+  port: ${PORT:${GATEWAY_PORT:8090}}
+  forward-headers-strategy: framework
+
+spring:
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 10000
+        response-timeout: 30s
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns:
+              - "${FRONTEND_URL}"
+              - "${FRONTEND_PREVIEW_PATTERN:https://*.vercel.app}"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            allowCredentials: true
+            maxAge: 3600
+      routes:
+        - id: auth-service-route
+          uri: ${AUTH_SERVICE_URL:http://${AUTH_SERVICE_HOSTPORT:localhost:8081}}
+          predicates:
+            - Path=/api/auth/**
+        - id: business-service-route
+          uri: ${SMARTLAB_SERVICE_URL:http://${SMARTLAB_SERVICE_HOSTPORT:localhost:8082}}
+          predicates:
+            - Path=/api/business/**
+
+smartlab:
+  jwt:
+    secret: ${JWT_SECRET}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+
+logging:
+  level:
+    root: INFO
+    com.smartlab.gateway: INFO
+    org.springframework.cloud.gateway: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [gateway] %logger{36} - %msg%n"

@@ -1,0 +1,59 @@
+server:
+  port: ${GATEWAY_PORT:8090}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 10000
+        response-timeout: 30s
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "${CORS_ALLOWED_ORIGIN_1:http://localhost:5173}"
+              - "${CORS_ALLOWED_ORIGIN_2:http://127.0.0.1:5173}"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            allowCredentials: true
+            maxAge: 3600
+      routes:
+        - id: auth-service-route
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**
+        - id: business-service-route
+          uri: ${SMARTLAB_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/business/**
+
+smartlab:
+  jwt:
+    secret: ${JWT_SECRET:U21hcnRMYWJBSS1TdXBlclNlY3JldC1KV1QtS2V5LTIwMjYtS2FycGFnYW0tRW5naW5lZXJpbmctU2VjdXJl}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+
+logging:
+  level:
+    com.smartlab.gateway: INFO
+    org.springframework.cloud.gateway: INFO
